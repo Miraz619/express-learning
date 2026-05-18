@@ -4,14 +4,15 @@ import express, {
   type Request,
   type Response,
 } from "express";
+import { CLIENT_RENEG_LIMIT } from "node:tls";
 
 import { Pool } from "pg";
+import { config } from "./config";
 
 const app: Application = express();
 const port = 5000;
 const pool = new Pool({
-  connectionString:
-    "postgresql://neondb_owner:npg_5XsZRPEkJA2v@ep-flat-grass-aqd2x0ot-pooler.c-8.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+ connectionString :config.connection_string
 });
 
 const initDB = async () => {
@@ -33,13 +34,8 @@ const initDB = async () => {
         
                 `);
 
-                console.log("db creted succesfully");
-
-  } catch(error) {
-
-    
-     console.log("db error:", error);
-  }
+    // console.log("db creted succesfully");
+  } catch (error) {}
 };
 
 initDB();
@@ -57,91 +53,160 @@ app.get("/", (req: Request, res: Response) => {
 
 app.post("/api/user", async (req: Request, res: Response) => {
   //   const data=req.body
-  const { name, email, password,age } = req.body;
-  
-   try {
-    const result=await pool.query(`
+  const { name, email, password, age } = req.body;
+
+  try {
+    const result = await pool.query(
+      `
         INSERT INTO users(name,email,password, age)  VALUES($1,$2,$3,$4)
         RETURNING *
     `,
-    [name,email,password,age]
-    
-);
+      [name, email, password, age],
+    );
 
-  
-
-//   console.log(result.rows[0]);
-   res.status(200).json({
-    msg: "success",
-    data: result.rows[0]
-   })
- 
-   } catch (error:any) {
-     
-     res.status(400).json({
-    msg: error.message,
-    data: error
-  });
-   }
+    //   console.log(result.rows[0]);
+    res.status(200).json({
+      msg: "success",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    res.status(400).json({
+      msg: error.message,
+      data: error,
+    });
+  }
 });
 
-
-app.get('/api/user', async(req: Request,res: Response)=>{
-         
-
-    try {
-
-        const result=await pool.query(`
+app.get("/api/user", async (req: Request, res: Response) => {
+  try {
+    const result = await pool.query(`
              
             SELECT * FROM users
 
-            `)
+            `);
 
-            res.status(200).json({
-                success: true,
-                message: "users retrived successfully",
-                data: result.rows
-            })
-        
-    } catch (error:any) {
-         res.status(500).json({
-                success: false,
-                message: error.message,
-                error: error
-            })
-    }
-})
+    res.status(200).json({
+      success: true,
+      message: "users retrived successfully",
+      data: result.rows,
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+});
 
-app.get('/api/user/:id', async(req:Request,res: Response)=>{
-    
-    const {id}=req.params;
-    try {
-         
-        const result=await pool.query(`
+app.get("/api/user/:id", async (req: Request, res: Response) => {
+  const { id } = req.params;
+  try {
+    const result = await pool.query(
+      `
            SELECT * FROM users WHERE id=$1  
             `,
-            [id]
-        )
-        // console.log(result);
-        if(result.rows.length===0){
-   return  res.status(500).json({
-    msg: "false",
-    data: {}
-   })
-  }
-        res.status(200).json({
-                success: true,
-                message: "users retrived successfully",
-                data: result.rows[0]
-            })
-
-    } catch (error:any) {
-       return res.status(404).json({
-                success: false,
-                message: error.message,
-                error: error
-            })
+      [id],
+    );
+    // console.log(result);
+    if (result.rows.length === 0) {
+      return res.status(500).json({
+        msg: "false",
+        data: {},
+      });
     }
+    res.status(200).json({
+      success: true,
+      message: "users retrived successfully",
+      data: result.rows[0],
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+});
+
+app.put("/api/user/:id", async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { name, password, age, is_active } = req.body;
+
+    const result = await pool.query(
+      `
+      UPDATE users 
+      SET
+      name= COALESCE($1,name),
+      password=COALESCE($2,password),
+      age=  COALESCE($3,age),
+      is_active=COALESCE($4,is_active)
+
+      WHERE id=$5
+      RETURNING *
+      `,
+      [name, password, age, is_active, id],
+    );
+
+  if (result.rows.length === 0) {
+      return res.status(500).json({
+        msg: "false",
+        data: {},
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "updated successfully",
+      data: result.rows[0],
+    });
+
+    
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+  }
+});
+
+app.delete('/api/user/:id', async(req,res)=>{
+  const {id}=req.params;
+  
+   try {
+
+    const result= await pool.query(
+      
+       `
+    DELETE FROM users WHERE id=$1
+    RETURNING *
+    
+    `, [id]
+    
+    
+      )
+  
+      if (result.rows.length === 0) {
+      return res.status(500).json({
+        msg: "false",
+        data: {},
+      });
+    }
+      
+    res.status(200).json({
+      success: true,
+      message: "deleted successfully",
+      data: result.rows[0],
+    });
+   } catch (error:any) {
+          return res.status(500).json({
+      success: false,
+      message: error.message,
+      error: error,
+    });
+   }
 })
 
 app.listen(port, () => {

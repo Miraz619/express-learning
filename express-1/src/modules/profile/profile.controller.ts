@@ -1,0 +1,33 @@
+import type { Request, Response } from "express";
+import { ProfileDB } from "./profile.service";
+
+
+
+const createProfile=async(req:Request, res: Response)=>{
+    
+
+    try {
+         const result=await ProfileDB.createProfileIntoDB(req.body);
+        
+         res.status(200).json({
+           success :true,
+           message: "profile created successfully",
+           data: result.rows[0]
+         })
+        
+
+    } catch (error:any) {
+        
+        res.status(400).json({
+      msg: error.message,
+      data: error,
+    });
+    }
+
+}
+
+
+export const profileController={
+    createProfile,
+}
+

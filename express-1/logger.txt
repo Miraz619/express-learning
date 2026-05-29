@@ -42,3 +42,6 @@ Method->GET url -> /api/auth/refresh-token time->1779531395016
 Method->POST url -> /api/auth/refresh-token time->1779531410514
 Method->POST url -> /api/auth/login time->1779532953904
 Method->POST url -> /api/auth/refresh-token time->1779532957863
+Method->GET url -> /api/user/1 time->1779561567671
+Method->POST url -> /api/auth/login time->1779561582823
+Method->POST url -> /api/auth/login time->1779562941083

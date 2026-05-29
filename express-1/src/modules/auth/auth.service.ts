@@ -58,7 +58,7 @@ const userData=await pool.query(`
 const generateFreshToken=async(token:string)=>{
 
    
-    
+     
         if(!token){
         
             throw new Error("unauthorized")
